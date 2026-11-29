@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Патан · микропрепараты</title>
+<style>
+:root{
+  --bg:#0f0d17; --bg2:#171424; --card:#1d192d; --card2:#252038; --line:#2f2946;
+  --text:#ece8f6; --mute:#9a93b3; --dim:#6b6585;
+  --hema:#8b6cf0; --eosin:#f06b9b; --ok:#3ecf8e; --bad:#ff5c72; --warn:#f5b84b;
+  --grad:linear-gradient(135deg,var(--hema),var(--eosin));
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:
+  radial-gradient(900px 500px at 10% -10%,#2a1d4d55,transparent 60%),
+  radial-gradient(800px 500px at 100% 0%,#4d1d3a44,transparent 60%),var(--bg)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 60px}
+
+/* header */
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px);background:#0f0d17cc;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:18px;padding-top:14px;padding-bottom:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.2px;white-space:nowrap}
+.logo i{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6 0 12%,transparent 13%),var(--grad);box-shadow:0 0 24px #b06cf066}
+.logo small{display:block;font-weight:500;font-size:11.5px;color:var(--mute);letter-spacing:.3px}
+nav{display:flex;gap:4px;background:var(--bg2);padding:4px;border-radius:14px;border:1px solid var(--line);margin-left:auto}
+nav button{padding:8px 14px;border-radius:10px;color:var(--mute);font-weight:600;font-size:14px;transition:.15s}
+nav button:hover{color:var(--text)}
+nav button.on{background:var(--card2);color:var(--text);box-shadow:0 1px 0 #ffffff10 inset}
+.prog{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;white-space:nowrap}
+.ring{--p:0;width:34px;height:34px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring::after{content:"";width:26px;height:26px;border-radius:50%;background:var(--bg)}
+
+h1{font-size:28px;letter-spacing:-.6px;margin:30px 0 4px}
+.sub{color:var(--mute);margin-bottom:22px}
+
+/* atlas */
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.search{flex:1;min-width:220px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:11px 16px;color:var(--text);font:inherit;outline:none}
+.search:focus{border-color:var(--hema)}
+.chip{padding:9px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);color:var(--mute);font-weight:600;font-size:13px}
+.chip.on{color:var(--text);border-color:var(--hema);background:#8b6cf01a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-align:left;transition:transform .18s,border-color .18s,box-shadow .18s;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-3px);border-color:#4a4070;box-shadow:0 14px 40px #0008}
+.card .ph{aspect-ratio:4/3;background:#000;position:relative;overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.card:hover .ph img{transform:scale(1.05)}
+.num{position:absolute;left:12px;top:12px;background:#0f0d17d9;backdrop-filter:blur(6px);padding:4px 10px;border-radius:9px;font-weight:800;font-size:14px;letter-spacing:.3px}
+.cnt{position:absolute;right:12px;top:12px;background:#0f0d17b0;padding:3px 8px;border-radius:8px;font-size:12px;color:var(--mute)}
+.card .bd{padding:13px 15px 15px;display:flex;gap:10px;align-items:flex-start;flex:1}
+.card .t{font-weight:650;line-height:1.3;flex:1}
+.dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none;background:var(--line)}
+.dot.l1{background:var(--bad)}.dot.l2{background:var(--warn)}.dot.l3{background:var(--ok)}
+
+/* detail modal */
+.modal{position:fixed;inset:0;z-index:50;background:#07060cdd;backdrop-filter:blur(8px);display:none;overflow:auto;padding:30px 16px}
+.modal.on{display:block;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{max-width:1100px;margin:0 auto;background:var(--bg2);border:1px solid var(--line);border-radius:24px;overflow:hidden;display:grid;grid-template-columns:1.25fr 1fr}
+.gal{background:#000;display:flex;flex-direction:column}
+.gal .main{position:relative;aspect-ratio:4/3;cursor:zoom-in;overflow:hidden}
+.gal .main img{width:100%;height:100%;object-fit:contain}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;background:#0f0d17aa;display:grid;place-items:center;font-size:20px;opacity:.8}
+.arrow:hover{opacity:1;background:#0f0d17}
+.arrow.l{left:12px}.arrow.r{right:12px}
+.thumbs{display:flex;gap:6px;padding:8px;overflow-x:auto;background:#0b0a12}
+.thumbs img{width:68px;height:52px;object-fit:cover;border-radius:8px;opacity:.5;cursor:pointer;border:2px solid transparent;flex:none}
+.thumbs img.on{opacity:1;border-color:var(--eosin)}
+.info{padding:26px 28px;position:relative;max-height:80vh;overflow:auto}
+.close{position:absolute;right:16px;top:14px;width:36px;height:36px;border-radius:50%;background:var(--card2);font-size:18px}
+.n{display:inline-block;background:var(--grad);-webkit-background-clip:text;color:transparent;font-weight:800;font-size:15px;letter-spacing:.5px}
+.info h2{font-size:24px;letter-spacing:-.4px;line-height:1.2;margin:4px 40px 16px 0}
+.lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);font-weight:700;margin:18px 0 8px}
+.desc{color:#d5d0e6}
+.keys{display:flex;flex-direction:column;gap:7px}
+.keys div{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);padding:9px 12px;border-radius:12px}
+.keys b{flex:none;width:22px;height:22px;border-radius:7px;background:#8b6cf026;color:#c4b2ff;display:grid;place-items:center;font-size:12px}
+.note{background:#f5b84b14;border:1px solid #f5b84b40;color:#f3d79c;padding:10px 13px;border-radius:12px;font-size:14px;margin-top:12px}
+.extra{font-size:12.5px;color:var(--dim);margin-top:8px}
+
+/* quiz / cards */
+.stage{display:grid;grid-template-columns:1.4fr 1fr;gap:22px;align-items:start}
+.viewer{background:#000;border-radius:22px;overflow:hidden;border:1px solid var(--line);position:relative}
+.viewer .main{aspect-ratio:4/3;cursor:zoom-in}
+.viewer img{width:100%;height:100%;object-fit:contain}
+.viewer .hint{position:absolute;right:12px;bottom:12px;font-size:12px;color:#fff9;background:#0008;padding:4px 9px;border-radius:8px}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:22px}
+.stats{display:flex;gap:10px;margin-bottom:18px}
+.stat{flex:1;background:var(--card);border-radius:14px;padding:10px 12px;border:1px solid var(--line)}
+.stat b{display:block;font-size:20px;letter-spacing:-.4px}
+.stat span{font-size:12px;color:var(--mute)}
+.q{font-weight:650;font-size:17px;margin-bottom:12px}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);transition:.12s;font-weight:550}
+.opt:hover:not([disabled]){border-color:var(--hema);background:var(--card2)}
+.opt kbd{flex:none;width:26px;height:26px;border-radius:8px;background:var(--bg);display:grid;place-items:center;font:700 12px ui-monospace,monospace;color:var(--mute)}
+.opt .on{color:var(--mute);font-weight:800;min-width:64px}
+.opt.ok{border-color:var(--ok);background:#3ecf8e1c}
+.opt.bad{border-color:var(--bad);background:#ff5c721c}
+.opt[disabled]{cursor:default}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:14px;font-weight:700;background:var(--grad);color:#fff;box-shadow:0 8px 24px #b06cf033;transition:.15s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.gh{background:var(--card2);box-shadow:none;color:var(--text)}
+.btn.okb{background:var(--ok);box-shadow:0 8px 24px #3ecf8e33;color:#062}
+.btn.badb{background:var(--bad);box-shadow:0 8px 24px #ff5c7233}
+.row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.row .btn{flex:1}
+.fb{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);animation:fade .25s}
+.fb h3{font-size:18px;line-height:1.25;margin-bottom:4px}
+.fb .desc{font-size:14px;max-height:200px;overflow:auto}
+.input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font:700 22px ui-monospace,monospace;color:var(--text);outline:none;letter-spacing:2px}
+.input:focus{border-color:var(--hema)}
+.input.ok{border-color:var(--ok)}.input.bad{border-color:var(--bad)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.kb{color:var(--dim);font-size:12.5px;margin-top:14px}
+.kb kbd{font:600 11px ui-monospace,monospace;background:var(--card2);padding:2px 6px;border-radius:5px;color:var(--mute)}
+.big{font-size:22px;font-weight:700;line-height:1.25}
+.done{text-align:center;padding:50px 20px}
+.done .score{font-size:64px;font-weight:800;background:var(--grad);-webkit-background-clip:text;color:transparent;letter-spacing:-2px}
+
+/* zoom */
+.zoom{position:fixed;inset:0;z-index:80;background:#000;display:none;cursor:grab;overflow:hidden;touch-action:none}
+.zoom.on{display:block}
+.zoom img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
+.zoom .zbar{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:6px;background:#0f0d17cc;padding:6px;border-radius:14px;backdrop-filter:blur(8px)}
+.zoom .zbar button{width:40px;height:40px;border-radius:10px;font-size:18px}
+.zoom .zbar button:hover{background:var(--card2)}
+.zoom .zx{position:absolute;right:18px;top:18px;width:42px;height:42px;border-radius:50%;background:#0f0d17cc;font-size:20px}
+
+@media (max-width:860px){
+  .sheet,.stage{grid-template-columns:1fr}
+  header .wrap{flex-wrap:wrap}
+  nav{margin-left:0;width:100%;overflow-x:auto}
+  .prog{display:none}
+  .info{max-height:none}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo"><i></i><div>Патан · микро<small>зачёт · препараты</small></div></div>
+  <nav id="nav">
+    <button data-v="atlas" class="on">Атлас</button>
+    <button data-v="quiz">Угадай</button>
+    <button data-v="cards">Карточки</button>
+    <button data-v="number">Номер</button>
+    <button data-v="keys">Элементы</button>
+  </nav>
+  <div class="prog"><div class="ring" id="ring"></div><div><b id="progTxt">0/0</b><br>выучено</div></div>
+</div></header>
+
+<main class="wrap" id="app"><noscript><h1>Включи JavaScript или открой файл в Chrome / Safari</h1></noscript></main>
+
+<div class="modal" id="modal"></div>
+<div class="zoom" id="zoom">
+  <img id="zimg" alt="">
+  <button class="zx" onclick="Z.close()">✕</button>
+  <div class="zbar"><button onclick="Z.step(-1)">‹</button><button onclick="Z.by(1/1.4)">−</button><button onclick="Z.fit()">⤢</button><button onclick="Z.by(1.4)">+</button><button onclick="Z.step(1)">›</button></div>
+</div>
+
+<script>window.PREPS=[{"num": "31", "title": "Сальная селезенка", "desc": "Окраска конго-рот. Микроскопическая структура селезенки грубо изменена. Определить белую и красную пульпу невозможно из-за амилоидных масс, расположенных диффузно по ходу синусов, просветы которых расширены. Клеточные элементы пульпы селезенки встречаются лишь в виде отдельных островков.", "key": ["амилоидные массы", "клеточные островки"], "imgs": ["img/31_4.jpg", "img/31_5.jpg", "img/31_6.jpg", "img/31_7.jpg", "img/31_1.jpg", "img/31_2.jpg", "img/31_3.jpg"], "note": [], "extra": false, "tg": 4}, {"num": "32", "title": "Амилоидная почка", "desc": "Окраска конго-рот. Амилоидные массы гомогенные, оранжевого цвета расположены в стенках клубочковых капилляров, в артериях и венах под эндотелием сосудов, в стенке канальцев под базальной мембраной и в строме по ходу коллагеновых и ретикулиновых волокон. В просвете канальцев белковые цилиндры.", "key": ["амилоид в клубочке", "амилоид в стенке сосудов", "амилоид под базальной мембраной канальцев", "белковые цилиндры в канальцах"], "imgs": ["img/32_1.jpg", "img/32_2.jpg", "img/32_3.jpg"], "note": [], "extra": false, "tg": 0}, {"num": "71", "title": "Грануляционная ткань", "desc": "В молодой соединительной ткани определяются мелкие сосуды и большое количество клеток. На большем увеличении среди клеток видны гистиоциты — округлые клетки с несколько эксцентрически расположенным и интенсивно окрашенным ядром и широким ободком цитоплазмы, лимфоциты — круглые клетки с интенсивно окрашенным ядром и узким пояском цитоплазмы, эпителиоидные клетки — клетки с телом полигональной и овальной формы, пузырькообразным ядром и широким ободком цитоплазмы; фибробласты и фиброциты — вытянутые клетки с гиперхромным ядром. Среди клеток видны полинуклеары, плазмоциты и эритроциты.", "key": ["новообразованные сосуды", "гистиоциты", "лимфоциты", "эпителиоидные клетки", "фибробласты"], "imgs": ["img/71_3.jpg", "img/71_4.jpg", "img/71_5.jpg", "img/71_6.jpg", "img/71_1.jpg", "img/71_2.jpg"], "note": [], "extra": false, "tg": 4}, {"num": "77", "title": "Оссификация артерии", "desc": "В препарате артерия мышечно-эластического типа. Интима сосуда утолщена, частично отслоена от средней оболочки, представлена малоклеточной плотной соединительной тканью. В средней оболочке артерии видны вновь образованные костные балки с узкими межбалочными пространствами, заполненные рыхлой соединительной тканью. По периферии балок также видна соединительная ткань с лимфоцитарными очаговыми скоплениями.", "key": ["склерозированная интима", "костные балки в средней оболочке"], "imgs": ["img/77_4.jpg", "img/77_5.jpg", "img/77_6.jpg", "img/77_1.jpg", "img/77_2.jpg", "img/77_3.jpg"], "note": [], "extra": false, "tg": 3}, {"num": "87", "title": "Папиллома гортани", "desc": "В препарате видны разрастания многослойного плоского неороговевающего эпителия и соединительной ткани сосочкового характера. В эпителии паракератоз — пролиферативное утолщение эпителиального пласта. Сосочковые разрастания встречаются кругло-овальной и причудливой формы, что связано с различным направлением среза.", "key": ["эпителиальные сосочковые разрастания", "строма сосочков"], "imgs": ["img/87_3.jpg", "img/87_4.jpg", "img/87_5.jpg", "img/87_1.jpg", "img/87_2.jpg"], "note": [], "extra": false, "tg": 3}, {"num": "91", "title": "Фиброаденома молочной железы", "desc": "Железы различной величины и формы окружены соединительной тканью. Некоторые железы деформированы за счет неравномерного разрастания соединительной ткани особенно в сторону просвета желез. Это интраканаликулярный компонент фиброаденомы. Вокруг некоторых округлых желез соединительная ткань разрослась кольцевидно. Это периканаликулярный компонент. На большем увеличении — эпителий желез одно- и двурядный, расположен на базальной мембране, а в соединительной ткани видны фибробласты и фиброциты.", "key": ["опухолевые железы", "интраканаликулярный компонент", "периканаликулярный компонент"], "imgs": ["img/91_6.jpg", "img/91_7.jpg", "img/91_8.jpg", "img/91_9.jpg", "img/91_1.jpg", "img/91_2.jpg", "img/91_3.jpg", "img/91_4.jpg", "img/91_5.jpg"], "note": [], "extra": false, "tg": 4}, {"num": "94", "title": "Плоскоклеточный ороговевающий рак кожи", "desc": "В коже видны различные по величине и форме опухолевые тяжи из многослойного плоского эпителия. В центральных отделах некоторых опухолевых разрастаний определяются розовые концентрические структуры, которые формируются из ороговевающих клеток. Это раковые «жемчужины». На большем увеличении можно отметить полиморфизм опухолевых клеток. В окружающей соединительной ткани обильная клеточная инфильтрация.", "key": ["опухолевые разрастания", "раковые «жемчужины»", "клеточная инфильтрация стромы"], "imgs": ["img/94_4.jpg", "img/94_5.jpg", "img/94_6.jpg", "img/94_7.jpg", "img/94_8.jpg", "img/94_1.jpg", "img/94_2.jpg", "img/94_3.jpg"], "note": [], "extra": false, "tg": 5}, {"num": "99", "title": "Аденокарцинома пилоруса", "desc": "В пилорическом отделе желудка, кроме слизистой оболочки обычной структуры, видны разрастания опухоли железистого строения. Железы полиморфные. Они различны по величине и форме, распределены в строме неравномерно. На большем увеличении — эпителий опухолевых желез полиморфный, располагается хаотично, иногда в несколько рядов, полярность клеток нарушена, ядра гипер- и гипохромные, большие, встречаются различные фигуры деления ядер (митозы).", "key": ["полиморфные железы", "полиморфный эпителий", "полиморфные ядра", "митозы"], "imgs": ["img/99_4.jpg", "img/99_5.jpg", "img/99_6.jpg", "img/99_7.jpg", "img/99_8.jpg", "img/99_1.jpg", "img/99_2.jpg", "img/99_3.jpg"], "note": [], "extra": false, "tg": 5}, {"num": "110", "title": "Мелкоклеточный рак легкого", "desc": "Опухоль из мелких округлых или овальных клеток с гиперхромными ядрами и скудной цитоплазмой («овсяноклеточный» рак). Клетки растут пластами и тяжами, почти без стромы; много митозов, очаги некроза.", "key": ["мелкие гиперхромные клетки", "скудная цитоплазма", "пласты и тяжи без стромы", "очаги некроза"], "imgs": ["img/110_1.jpg", "img/110_2.jpg", "img/110_3.jpg", "img/110_4.jpg"], "note": [], "extra": true, "tg": 4}, {"num": "111", "title": "Комедо-карцинома молочной железы", "desc": "В протоках молочной железы видны клеточные опухолевые разрастания, которые частично или полностью заполняют их просветы. Вокруг протоков разросшаяся грубоволокнистая и гиалинизированная соединительная ткань. На большем увеличении отмечается полиморфизм раковых клеток и фигуры деления ядер. Клетки располагаются хаотично и нередко формируют сосочки. В некоторых протоках опухолевые разрастания частично некротизированы и представлены гомогенной зернистой массой розового цвета с осколками ядер темно-синего цвета.", "key": ["полиморфные клетки в протоке", "фигуры деления ядер", "очаги некроза"], "imgs": ["img/111_4.jpg", "img/111_5.jpg", "img/111_6.jpg", "img/111_7.jpg", "img/111_8.jpg", "img/111_9.jpg", "img/111_1.jpg", "img/111_2.jpg", "img/111_3.jpg"], "note": [], "extra": false, "tg": 6}, {"num": "113", "title": "Аденокарцинома тела матки", "desc": "В эндометрии определяется опухоль железистого строения. Железы различной формы и величины расположены хаотично. Строма опухоли выражена слабо. На большем увеличении в железах отмечается полиморфный многорядный эпителий с большим количеством фигур деления ядер.", "key": ["атипичные железы", "полиморфный эпителий", "фигуры деления ядер", "криброзные структуры"], "imgs": ["img/113_5.jpg", "img/113_6.jpg", "img/113_7.jpg", "img/113_8.jpg", "img/113_9.jpg", "img/113_10.jpg", "img/113_11.jpg", "img/113_1.jpg", "img/113_2.jpg", "img/113_3.jpg", "img/113_4.jpg"], "note": [], "extra": false, "tg": 7}, {"num": "116", "title": "Светлоклеточная карцинома почки", "desc": "Опухоль состоит из клеток со светлой цитоплазмой. Клетки формируют примитивные железистые комплексы. В опухоли много кровоизлияний. На большем увеличении в клетках отмечается оптически пустая цитоплазма и эксцентрично расположенное ядро.", "key": ["опухолевые клетки", "кровоизлияния"], "imgs": ["img/116_4.jpg", "img/116_5.jpg", "img/116_6.jpg", "img/116_7.jpg", "img/116_1.jpg", "img/116_2.jpg", "img/116_3.jpg"], "note": [], "extra": false, "tg": 4}, {"num": "118", "title": "Метастаз рака в лимфатическом узле", "desc": "Структура лимфатического узла нарушена за счет очага опухолевых клеток. Фолликулы лимфоузла в состоянии гиперплазии. Раковые клетки в метастатическом очаге распределены неравномерно. Граница инфильтративного роста опухоли выражена, однако соединительнотканной капсулы нет. На большем увеличении определяются полиморфизм опухолевых клеток, много обычных и патологических фигур деления ядер.", "key": ["ткань лимфатического узла", "метастаз рака", "граница инфильтративного роста", "полиморфизм клеток", "фигуры деления ядер"], "imgs": ["img/118_4.jpg", "img/118_5.jpg", "img/118_6.jpg", "img/118_7.jpg", "img/118_8.jpg", "img/118_9.jpg", "img/118_1.jpg", "img/118_2.jpg", "img/118_3.jpg"], "note": [], "extra": false, "tg": 6}, {"num": "120", "title": "Карциноматоз лимфатических сосудов легкого", "desc": "Альвеолярный рисунок легкого изменен. Альвеолы различной величины и формы, отдельные группы которых образуют неправильные воздушные полости. Нередко в альвеолах содержится розоватая масса — окрасившийся транссудат. Бронхи расширены и деформированы. Под плеврой угольный пигмент черного цвета. Раковые клетки в виде скоплений причудливой формы выделяются в альвеолярной паренхиме. На большем увеличении видно, что раковые клетки лежат в просвете лимфатических сосудов, они полиморфные, ядра в некоторых клетках в состоянии деления.", "key": ["лимфатический сосуд", "раковые клетки", "альвеолы"], "imgs": ["img/120_4.jpg", "img/120_1.jpg", "img/120_2.jpg", "img/120_3.jpg"], "note": [], "extra": false, "tg": 1}, {"num": "121", "title": "Метастаз рака в головном мозге", "desc": "В мозгу определяются разрастания раковых клеток в виде островков. Это метастазы. Вокруг островков опухолевых клеток вещество мозга и глиальные клетки распавшиеся. На большем увеличении — клетки раковой опухоли с ярким полиморфизмом и частыми фигурами деления ядер. В распадающемся веществе мозга осколки ядер глиоцитов темно-синего цвета.", "key": ["островки опухолевых клеток", "полиморфизм раковых клеток", "некротизированная ткань мозга"], "imgs": ["img/121_4.jpg", "img/121_5.jpg", "img/121_6.jpg", "img/121_7.jpg", "img/121_1.jpg", "img/121_2.jpg", "img/121_3.jpg"], "note": [], "extra": false, "tg": 4}, {"num": "124", "title": "Фиброма", "desc": "Опухоль клеточного строения, имеет капсулу и четко отграничена от окружающей ткани. На большем увеличении отмечается, что клетки напоминают фибробласты и фиброциты, с вытянутыми, ядрами и расположены в основном хаотично, лишь местами складываются в пучки.", "key": ["капсула", "клетки опухоли"], "imgs": ["img/124_6.jpg", "img/124_7.jpg", "img/124_1.jpg", "img/124_2.jpg", "img/124_3.jpg", "img/124_4.jpg", "img/124_5.jpg"], "note": [], "extra": false, "tg": 2}, {"num": "130", "title": "Капиллярная ангиома кожи", "desc": "Микроскопическая структура кожи изменена. В многослойном плоском эпителии роговой слой широкий (гиперкератоз), утолщен эпителиальный пласт и межсосочковые отростки эпидермиса (акантоз), имеются роговые кисты и пробки. В дерме многочисленные и полнокровные капилляры расположены хаотично, местами в виде сплетений. На большем увеличении отмечаются формирующиеся капилляры и клеточные инфильтраты.", "key": ["опухолевые капилляры", "измененный эпителий", "клеточные инфильтраты"], "imgs": ["img/130_3.jpg", "img/130_1.jpg", "img/130_2.jpg"], "note": [], "extra": false, "tg": 1}, {"num": "132", "title": "Хондрома", "desc": "Опухоль по строению напоминает гиалиновый хрящ, в котором клетки распределены неравномерно, а в межуточной субстанции мозаичная базофилия. На большем увеличении отмечается нерезкий клеточный полиморфизм, отдельные клетки без капсул, а в некоторых капсулах по два ядра и больше.", "key": ["опухолевые хрящеподобные клетки", "базофильные очаги в хрящевидной субстанции"], "imgs": ["img/132_4.jpg", "img/132_5.jpg", "img/132_1.jpg", "img/132_2.jpg", "img/132_3.jpg"], "note": [], "extra": false, "tg": 2}, {"num": "133", "title": "Веретеновидноклеточная саркома", "desc": "Опухоль клеточного (гистиоидного) строения. Клеточные тяжи и пучки хаотично переплетаются, образуют веерообразные и кольцевидные структуры. На большем увеличении отмечается клеточный и, особенно, ядерный полиморфизм, нередко встречаются различные фигуры деления ядер.", "key": ["клеточные тяжи", "полиморфизм клеток", "полиморфизм ядер", "фигуры деления ядер"], "imgs": ["img/133_4.jpg", "img/133_1.jpg", "img/133_2.jpg", "img/133_3.jpg"], "note": [], "extra": false, "tg": 1}, {"num": "137", "title": "Хондросаркома", "desc": "Опухоль несколько напоминает по строению гиалиновый хрящ. В опухоли выражен тканевой и клеточный атипизм. Клетки распределены неравномерно. Межуточная субстанция пятнистая сиреневато-розовая, а в местах отложения солей извести темно-синего цвета. На большем увеличении отмечается полиморфизм и гиперхромия клеток.", "key": ["полиморфные клетки", "гиперхромия ядер", "отложения извести"], "imgs": ["img/137_1.jpg", "img/137_2.jpg"], "note": [], "extra": false, "tg": 0}, {"num": "139", "title": "Пигментный невус (родимое пятно)", "desc": "В сосочковом слое кожи и глубже, а также на границе с эпидермисом лежат скопления клеток, интенсивно окрашенные в бурый цвет. При большем увеличении отмечается густое содержание меланина в цитоплазме крупных клеток (невусные клетки) и в вытянутых клетках соединительной ткани (меланофоры).", "key": ["меланин в невусных клетках", "меланин в меланофорах"], "imgs": ["img/139_4.jpg", "img/139_5.jpg", "img/139_6.jpg", "img/139_1.jpg", "img/139_2.jpg", "img/139_3.jpg"], "note": [], "extra": false, "tg": 3}, {"num": "145", "title": "Меланома кожи/хороида", "desc": "", "key": [], "imgs": ["img/145_1.jpg", "img/145_2.jpg", "img/145_3.jpg", "img/145_4.jpg"], "note": ["Первые два фото — меланома хориоидеи (глаз), последние два — меланома кожи"], "extra": false, "tg": 0}, {"num": "167/168", "title": "Лейкозные инфильтраты в головном мозге/миокарде", "desc": "В головном мозгу отчетливо выявляются очаги лейкемической инфильтрации, окруженные зоной диапедезных кровоизлияний. На большем увеличении определяются миелоподобные низкодифференцированные клетки округлой формы, ядра которых бедны хроматином. В мозгу картина перицеллюлярного и периваскулярного отека.", "key": ["лейкемический инфильтрат", "кровоизлияние"], "imgs": ["img/167-168_6.jpg", "img/167-168_7.jpg", "img/167-168_1.jpg", "img/167-168_2.jpg", "img/167-168_3.jpg", "img/167-168_4.jpg", "img/167-168_5.jpg"], "note": [], "extra": false, "tg": 2}, {"num": "174", "title": "Лимфома Ходжкина", "desc": "Структура лимфатического узла утрачена, лимфатические фолликулы отсутствуют, видны поля склероза. На большем увеличении определяются крупные базофильные клетки с большим гиперхромным ядром — клетки Ходжкина; гигантские клетки с центральным расположением двух и более ядер — клетки Березовского—Штернберга; эозинофилы; ретикулярные и лимфоидные клетки, нейтрофилы. Встречаются очаги некроза.", "key": ["клетки Ходжкина", "клетки Березовского—Штернберга", "эозинофилы", "очаги некроза", "поля склероза"], "imgs": ["img/174_6.jpg", "img/174_1.jpg", "img/174_2.jpg", "img/174_3.jpg", "img/174_4.jpg", "img/174_5.jpg"], "note": ["На фото синим квадратом отмечены клетки Березовского—Штернберга"], "extra": false, "tg": 1}, {"num": "241", "title": "Зоб Хасимото", "desc": "Щитовидная железа дольчатого строения. Соединительнотканные прослойки широкие, местами гиалинизированные. Много лимфатических фолликулов со светлыми зародышевыми центрами. Коллоид густой, интенсивно розового цвета. На большем увеличении - фолликулярный эпителий уплощенный или кубический.", "key": ["лимфатические фолликулы", "разросшаяся соединительная ткань", "уплощенный фолликулярный эпителий"], "imgs": ["img/241_3.jpg", "img/241_1.jpg", "img/241_2.jpg"], "note": [], "extra": false, "tg": 1}, {"num": "267", "title": "Милиарный туберкулез селезенки", "desc": "В селезенке хаотично расположены гранулемы кругло-овальной формы, В центре почти каждой гранулемы казеозный некроз. На большем увеличении — зона некроза окружена валом специфической грануляционной ткани, состоящей из эпителиоидных, лимфоидных клеток и гигантских клеток Пирогова—Ланганса.", "key": ["туберкулезная гранулема", "казеозный некроз", "лимфоидные клетки", "эпителиоидные клетки", "клетки Пирогова—Лангханса"], "imgs": ["img/267_5.jpg", "img/267_1.jpg", "img/267_2.jpg", "img/267_3.jpg", "img/267_4.jpg"], "note": [], "extra": false, "tg": 1}, {"num": "327", "title": "Хронический атрофический гастрит с кишечной метаплазией", "desc": "Слизистая желудка истончена, желёз меньше, они укорочены. В собственной пластинке — диффузная лимфоплазмоцитарная инфильтрация, разрастание соединительной ткани. Эпителий местами замещён кишечным: появляются бокаловидные клетки (кишечная метаплазия).", "key": ["атрофия желёз", "лимфоплазмоцитарная инфильтрация", "склероз собственной пластинки", "бокаловидные клетки (кишечная метаплазия)"], "imgs": ["img/327_4.jpg", "img/327_1.jpg", "img/327_2.jpg", "img/327_3.jpg"], "note": [], "extra": true, "tg": 1}];</script>
+<script>
+const P = window.PREPS;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.random() * a.length | 0];
+const byNum = n => P.find(p => p.num === n);
+const photo = p => p.tg && (Math.random() < .75 || p.tg === p.imgs.length) ? p.imgs[Math.random() * p.tg | 0] : pick(p.imgs);
+
+/* ---------- progress (localStorage) ---------- */
+const KEY = 'patan-micro-v1';
+let S = JSON.parse(localStorage.getItem(KEY) || '{}');   // num -> {box:0..3, ok, bad}
+const st = n => S[n] || (S[n] = { box: 0, ok: 0, bad: 0 });
+function mark(n, good) {
+  const s = st(n);
+  if (good) { s.ok++; s.box = Math.min(3, s.box + 1); } else { s.bad++; s.box = 1; }
+  localStorage.setItem(KEY, JSON.stringify(S)); updProg();
+}
+function level(n) { const s = S[n]; if (!s || (!s.ok && !s.bad)) return 0; return s.box >= 3 ? 3 : s.box === 2 ? 2 : 1; }
+function updProg() {
+  const done = P.filter(p => level(p.num) === 3).length;
+  $('#ring').style.setProperty('--p', Math.round(done / P.length * 100));
+  $('#progTxt').textContent = `${done}/${P.length}`;
+}
+// weighted choice: weaker preps appear more often
+function weighted(pool) {
+  const w = pool.map(p => [4, 3, 1.6, 0.6][st(p.num).box]);
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) if ((r -= w[i]) <= 0) return pool[i];
+  return pool[pool.length - 1];
+}
+let pool = 'all';  // all | weak
+const getPool = () => { const w = P.filter(p => st(p.num).box < 3 && (S[p.num]?.bad || 0) > 0); return pool === 'weak' && w.length ? w : P; };
+const poolSeg = () => `<div class="seg">
+  <button class="chip ${pool === 'all' ? 'on' : ''}" onclick="pool='all';go(view)">Все препараты · ${P.length}</button>
+  <button class="chip ${pool === 'weak' ? 'on' : ''}" onclick="pool='weak';go(view)">Только ошибки · ${P.filter(p => st(p.num).box < 3 && (S[p.num]?.bad || 0) > 0).length}</button>
+  <button class="chip" onclick="if(confirm('Сбросить весь прогресс?')){S={};localStorage.removeItem(KEY);updProg();go(view)}">Сбросить прогресс</button></div>`;
+
+/* ---------- zoom viewer ---------- */
+const Z = {
+  list: [], i: 0, s: 1, x: 0, y: 0,
+  open(list, i) { this.list = list; this.i = i; $('#zoom').classList.add('on'); this.load(); },
+  close() { $('#zoom').classList.remove('on'); },
+  load() { const im = $('#zimg'); im.onload = () => this.fit(); im.src = this.list[this.i]; },
+  step(d) { if (this.list.length < 2) return; this.i = (this.i + d + this.list.length) % this.list.length; this.load(); },
+  fit() { const im = $('#zimg'); this.s = Math.min(innerWidth / im.naturalWidth, innerHeight / im.naturalHeight); this.x = -im.naturalWidth * this.s / 2; this.y = -im.naturalHeight * this.s / 2; this.apply(); },
+  by(k, cx = innerWidth / 2, cy = innerHeight / 2) {
+    const ns = Math.max(.1, Math.min(8, this.s * k)); const ox = cx - innerWidth / 2, oy = cy - innerHeight / 2;
+    this.x = ox - (ox - this.x) * ns / this.s; this.y = oy - (oy - this.y) * ns / this.s; this.s = ns; this.apply();
+  },
+  apply() { $('#zimg').style.transform = `translate(${this.x}px,${this.y}px) scale(${this.s})`; }
+};
+(() => {
+  const z = $('#zoom'); let drag = null;
+  z.addEventListener('wheel', e => { e.preventDefault(); Z.by(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
+  z.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; drag = [e.clientX - Z.x, e.clientY - Z.y]; z.style.cursor = 'grabbing'; });
+  addEventListener('pointermove', e => { if (drag) { Z.x = e.clientX - drag[0]; Z.y = e.clientY - drag[1]; Z.apply(); } });
+  addEventListener('pointerup', () => { drag = null; z.style.cursor = ''; });
+  z.addEventListener('dblclick', e => Z.by(2, e.clientX, e.clientY));
+})();
+
+/* ---------- shared bits ---------- */
+const keysHtml = p => p.key.length ? `<div class="lbl">Существенные элементы</div><div class="keys">${p.key.map((k, i) => `<div><b>${i + 1}</b><span>${esc(k)}</span></div>`).join('')}</div>` : '';
+const notesHtml = p => p.note.map(n => `<div class="note">💡 ${esc(n)}</div>`).join('');
+const descHtml = p => p.desc ? `<div class="lbl">Описание</div><div class="desc">${esc(p.desc)}</div>${p.extra ? '<div class="extra">В методичке описания нет — краткая справка.</div>' : ''}` : '';
+
+/* ---------- views ---------- */
+let view = 'atlas', filter = '', lvlF = 'all', T = {};
+const V = {};
+
+V.atlas = () => {
+  const q = filter.toLowerCase().trim();
+  const list = P.filter(p => (!q || (p.num + ' ' + p.title + ' ' + p.desc).toLowerCase().includes(q)) && (lvlF === 'all' || (lvlF === 'new' ? level(p.num) < 3 : level(p.num) === 3)));
+  return `<h1>Атлас препаратов</h1><div class="sub">${P.length} препаратов · ${P.reduce((a, p) => a + p.imgs.length, 0)} фото. Нажми на карточку, чтобы открыть описание и все фото.</div>
+  <div class="tools"><input class="search" id="q" placeholder="Поиск по номеру или названию…" value="${esc(filter)}">
+  ${[['all', 'Все'], ['new', 'Не выучены'], ['ok', 'Выучены']].map(([k, t]) => `<button class="chip ${lvlF === k ? 'on' : ''}" onclick="lvlF='${k}';go('atlas')">${t}</button>`).join('')}</div>
+  <div class="grid">${list.map(p => `<button class="card" onclick="openPrep('${p.num}')">
+    <div class="ph"><img loading="lazy" src="${p.imgs[0]}" alt=""><span class="num">№ ${p.num}</span><span class="cnt">${p.imgs.length} фото</span></div>
+    <div class="bd"><span class="t">${esc(p.title)}</span><span class="dot l${level(p.num)}" title="прогресс"></span></div></button>`).join('') || '<div class="sub">Ничего не найдено</div>'}</div>`;
+};
+V.atlas.after = () => { const q = $('#q'); q.oninput = () => { filter = q.value; const pos = q.selectionStart; go('atlas'); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); }; };
+
+function openPrep(n) {
+  const p = byNum(n); let i = 0; const m = $('#modal');
+  const draw = () => {
+    m.innerHTML = `<div class="sheet" onclick="event.stopPropagation()">
+      <div class="gal"><div class="main" id="gm"><img src="${p.imgs[i]}" alt="">
+        ${p.imgs.length > 1 ? '<button class="arrow l" id="gl">‹</button><button class="arrow r" id="gr">›</button>' : ''}</div>
+        <div class="thumbs">${p.imgs.map((s, k) => `<img src="${s}" class="${k === i ? 'on' : ''}" data-k="${k}" alt="">`).join('')}</div></div>
+      <div class="info"><button class="close" onclick="closeModal()">✕</button>
+        <span class="n">ПРЕПАРАТ № ${p.num}</span><h2>${esc(p.title)}</h2>
+        ${descHtml(p)}${keysHtml(p)}${notesHtml(p)}</div></div>`;
+    m.querySelector('#gm img').onclick = () => Z.open(p.imgs, i);
+    m.querySelectorAll('.thumbs img').forEach(t => t.onclick = () => { i = +t.dataset.k; draw(); });
+    if (p.imgs.length > 1) { $('#gl').onclick = () => { i = (i - 1 + p.imgs.length) % p.imgs.length; draw(); }; $('#gr').onclick = () => { i = (i + 1) % p.imgs.length; draw(); }; }
+  };
+  m.onclick = closeModal; m.classList.add('on'); m.scrollTop = 0; document.body.style.overflow = 'hidden'; draw();
+  m._step = d => { i = (i + d + p.imgs.length) % p.imgs.length; draw(); };
+}
+function closeModal() { $('#modal').classList.remove('on'); document.body.style.overflow = ''; }
+
+/* --- quiz: photo -> 4 options --- */
+function newQ() {
+  const p = weighted(getPool());
+  const others = shuffle(P.filter(x => x !== p)).slice(0, 3);
+  T.q = { p, img: photo(p), opts: shuffle([p, ...others]), ans: null };
+}
+V.quiz = () => {
+  if (!T.qs) T.qs = { n: 0, ok: 0, streak: 0 };
+  if (!T.q) newQ();
+  const { p, img, opts, ans } = T.q, s = T.qs;
+  return `<h1>Угадай препарат</h1><div class="sub">Смотри на фото и выбирай правильный препарат. Чаще всего попадаются те, где ты ошибался.</div>${poolSeg()}
+  <div class="stage"><div class="viewer"><div class="main"><img id="qimg" src="${img}" alt=""></div><span class="hint">нажми, чтобы увеличить</span></div>
+  <div class="panel"><div class="stats"><div class="stat"><b>${s.ok}/${s.n}</b><span>верно</span></div><div class="stat"><b>${s.n ? Math.round(s.ok / s.n * 100) : 0}%</b><span>точность</span></div><div class="stat"><b>🔥 ${s.streak}</b><span>серия</span></div></div>
+  <div class="q">Что это за препарат?</div>
+  <div class="opts">${opts.map((o, i) => `<button class="opt ${ans ? (o === p ? 'ok' : o === ans ? 'bad' : '') : ''}" ${ans ? 'disabled' : ''} onclick="answer(${i})"><kbd>${i + 1}</kbd><span class="on">${o.num}</span><span>${esc(o.title)}</span></button>`).join('')}</div>
+  ${ans ? `<div class="fb"><h3>${ans === p ? '✅ Верно!' : '❌ Это № ' + p.num}</h3><div class="big" style="font-size:16px;margin-bottom:6px">${esc(p.title)}</div>${keysHtml(p)}
+    <div class="row"><button class="btn gh" onclick="openPrep('${p.num}')">Подробнее</button><button class="btn" onclick="T.q=null;go('quiz')">Дальше →</button></div></div>` : ''}
+  <div class="kb"><kbd>1</kbd>–<kbd>4</kbd> выбрать · <kbd>Enter</kbd> дальше · <kbd>Z</kbd> увеличить</div></div></div>`;
+};
+V.quiz.after = () => { $('#qimg').onclick = () => Z.open([T.q.img], 0); };
+function answer(i) {
+  const q = T.q; if (q.ans) return; q.ans = q.opts[i]; const good = q.ans === q.p;
+  T.qs.n++; if (good) { T.qs.ok++; T.qs.streak++; } else T.qs.streak = 0;
+  mark(q.p.num, good); go('quiz');
+}
+
+/* --- flashcards --- */
+function newC() { const p = weighted(getPool()); T.c = { p, i: 0, open: false }; T.c.i = p.imgs.indexOf(photo(p)); }
+V.cards = () => {
+  if (!T.c) newC();
+  const { p, i, open } = T.c;
+  return `<h1>Карточки</h1><div class="sub">Вспомни номер, название и существенные элементы. Потом открой ответ и честно оцени себя.</div>${poolSeg()}
+  <div class="stage"><div class="viewer"><div class="main"><img id="cimg" src="${p.imgs[i]}" alt=""></div>
+    ${p.imgs.length > 1 ? `<button class="arrow l" onclick="T.c.i=(T.c.i-1+${p.imgs.length})%${p.imgs.length};go('cards')">‹</button><button class="arrow r" onclick="T.c.i=(T.c.i+1)%${p.imgs.length};go('cards')">›</button>` : ''}
+    <span class="hint">фото ${i + 1} из ${p.imgs.length}</span></div>
+  <div class="panel">${open ? `<span class="n">ПРЕПАРАТ № ${p.num}</span><div class="big">${esc(p.title)}</div>${keysHtml(p)}${notesHtml(p)}
+     <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--mute)">Полное описание</summary><div class="desc" style="margin-top:8px;font-size:14px">${esc(p.desc || '—')}</div></details>
+     <div class="row"><button class="btn badb" onclick="rate(0)">✗ Не знал</button><button class="btn okb" onclick="rate(1)">✓ Знал</button></div>
+     <div class="kb"><kbd>←</kbd> не знал · <kbd>→</kbd> знал</div>`
+    : `<div class="q">Что это за препарат?</div><div class="sub" style="margin:0">Назови номер, название и что на нём должно быть видно.</div>
+     <div class="row"><button class="btn" onclick="T.c.open=true;go('cards')">Показать ответ</button></div><div class="kb"><kbd>Пробел</kbd> показать ответ · <kbd>Z</kbd> увеличить</div>`}
+  </div></div>`;
+};
+V.cards.after = () => { $('#cimg').onclick = () => Z.open(T.c.p.imgs, T.c.i); };
+function rate(g) { mark(T.c.p.num, !!g); T.c = null; go('cards'); }
+
+/* --- number: photo -> type number --- */
+function newN() { const p = weighted(getPool()); T.n = { p, img: photo(p), res: null, val: '' }; }
+V.number = () => {
+  if (!T.ns) T.ns = { n: 0, ok: 0 };
+  if (!T.n) newN();
+  const { p, img, res, val } = T.n;
+  return `<h1>Назови номер</h1><div class="sub">На зачёте спрашивают номер препарата. Введи его по фото.</div>${poolSeg()}
+  <div class="stage"><div class="viewer"><div class="main"><img id="nimg" src="${img}" alt=""></div><span class="hint">нажми, чтобы увеличить</span></div>
+  <div class="panel"><div class="stats"><div class="stat"><b>${T.ns.ok}/${T.ns.n}</b><span>верно</span></div><div class="stat"><b>${T.ns.n ? Math.round(T.ns.ok / T.ns.n * 100) : 0}%</b><span>точность</span></div></div>
+  <div class="q">Номер препарата</div>
+  <input class="input ${res === null ? '' : res ? 'ok' : 'bad'}" id="nin" inputmode="numeric" placeholder="например 241" value="${esc(val)}" ${res !== null ? 'disabled' : ''} autocomplete="off">
+  ${res === null ? `<div class="row"><button class="btn" onclick="checkN()">Проверить</button><button class="btn gh" onclick="T.n.val='';checkN(true)">Не знаю</button></div>`
+    : `<div class="fb"><h3>${res ? '✅ Верно' : '❌ Правильно: № ' + p.num}</h3><div class="big" style="font-size:16px">${esc(p.title)}</div>${keysHtml(p)}
+      <div class="row"><button class="btn gh" onclick="openPrep('${p.num}')">Подробнее</button><button class="btn" onclick="T.n=null;go('number')">Дальше →</button></div></div>`}
+  <div class="kb"><kbd>Enter</kbd> проверить / дальше</div></div></div>`;
+};
+V.number.after = () => { $('#nimg').onclick = () => Z.open([T.n.img], 0); const i = $('#nin'); if (!i.disabled) { i.focus(); i.oninput = () => T.n.val = i.value; } };
+function checkN(skip) {
+  const v = (T.n.val || '').replace(/\D/g, ''); if (!v && !skip) return;
+  const good = !skip && T.n.p.num.split('/').includes(v);
+  T.n.res = good; T.ns.n++; if (good) T.ns.ok++; mark(T.n.p.num, good); go('number');
+}
+
+/* --- key elements: name -> pick the right list --- */
+function newK() {
+  const withK = P.filter(p => p.key.length); const p = weighted(withK.filter(x => getPool().includes(x)).length ? withK.filter(x => getPool().includes(x)) : withK);
+  T.k = { p, opts: shuffle([p, ...shuffle(withK.filter(x => x !== p)).slice(0, 2)]), ans: null };
+}
+V.keys = () => {
+  if (!T.k) newK();
+  const { p, opts, ans } = T.k;
+  return `<h1>Существенные элементы</h1><div class="sub">Какой набор элементов относится к этому препарату?</div>${poolSeg()}
+  <div class="stage"><div class="viewer"><div class="main"><img id="kimg" src="${p.imgs[0]}" alt=""></div><span class="hint">№ ${p.num}</span></div>
+  <div class="panel"><div class="big" style="margin-bottom:14px">№ ${p.num} · ${esc(p.title)}</div>
+  <div class="opts">${opts.map((o, i) => `<button class="opt ${ans ? (o === p ? 'ok' : o === ans ? 'bad' : '') : ''}" ${ans ? 'disabled' : ''} onclick="answerK(${i})"><kbd>${i + 1}</kbd><span style="font-weight:500;font-size:14px">${o.key.map(esc).join(' · ')}</span></button>`).join('')}</div>
+  ${ans ? `<div class="fb"><h3>${ans === p ? '✅ Верно' : '❌ Неверно'}</h3>${ans !== p ? `<div class="sub" style="margin:0">Ты выбрал элементы препарата № ${ans.num} (${esc(ans.title)})</div>` : ''}
+    <div class="row"><button class="btn gh" onclick="openPrep('${p.num}')">Подробнее</button><button class="btn" onclick="T.k=null;go('keys')">Дальше →</button></div></div>` : ''}
+  <div class="kb"><kbd>1</kbd>–<kbd>3</kbd> выбрать · <kbd>Enter</kbd> дальше</div></div></div>`;
+};
+V.keys.after = () => { $('#kimg').onclick = () => Z.open(T.k.p.imgs, 0); };
+function answerK(i) { const k = T.k; if (k.ans) return; k.ans = k.opts[i]; mark(k.p.num, k.ans === k.p); go('keys'); }
+
+/* ---------- router & keys ---------- */
+function go(v) {
+  view = v; $('#app').innerHTML = V[v]();
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  V[v].after && V[v].after();
+}
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) { go(b.dataset.v); scrollTo(0, 0); } };
+addEventListener('keydown', e => {
+  if ($('#zoom').classList.contains('on')) {
+    if (e.key === 'Escape') Z.close(); else if (e.key === 'ArrowLeft') Z.step(-1); else if (e.key === 'ArrowRight') Z.step(1);
+    else if (e.key === '+' || e.key === '=') Z.by(1.3); else if (e.key === '-') Z.by(1 / 1.3); return;
+  }
+  if ($('#modal').classList.contains('on')) {
+    if (e.key === 'Escape') closeModal(); else if (e.key === 'ArrowLeft') $('#modal')._step(-1); else if (e.key === 'ArrowRight') $('#modal')._step(1); return;
+  }
+  const typing = e.target.tagName === 'INPUT';
+  if (view === 'quiz') {
+    if (!T.q.ans && /^[1-4]$/.test(e.key)) answer(+e.key - 1);
+    else if (T.q.ans && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); T.q = null; go('quiz'); }
+  } else if (view === 'keys') {
+    if (!T.k.ans && /^[1-3]$/.test(e.key)) answerK(+e.key - 1);
+    else if (T.k.ans && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); T.k = null; go('keys'); }
+  } else if (view === 'cards' && !typing) {
+    if (!T.c.open && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); T.c.open = true; go('cards'); }
+    else if (T.c.open && e.key === 'ArrowLeft') rate(0); else if (T.c.open && e.key === 'ArrowRight') rate(1);
+  } else if (view === 'number' && e.key === 'Enter') {
+    if (T.n.res === null) checkN(); else { T.n = null; go('number'); }
+  }
+  if (!typing && (e.key === 'z' || e.key === 'я')) {
+    const img = document.querySelector('.viewer img'); if (img) img.click();
+  }
+});
+updProg(); go(V[location.hash.slice(1)] ? location.hash.slice(1) : 'atlas');
+</script>
+</body>
+</html>
