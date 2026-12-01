@@ -137,6 +137,24 @@ details summary{cursor:pointer;color:var(--mute);padding:4px 0}
 .zoom img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none}
 .zoom .zbar{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;background:#0f0d17cc;padding:6px;border-radius:14px}
 .zoom .zbar button{width:44px;height:44px;border-radius:10px;font-size:20px}
+#zcv{position:absolute;left:0;top:0;pointer-events:none}
+.zoom[data-mode=pen]{cursor:crosshair}.zoom[data-mode=eraser]{cursor:cell}
+.ztools{position:absolute;left:16px;top:calc(16px + env(safe-area-inset-top));right:76px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;pointer-events:none}
+.ztools>*{pointer-events:auto}
+.ztools button{height:44px;min-width:44px;border-radius:12px;background:#0f0d17cc;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+.ztools .zbig span{font-size:14px;font-weight:700}
+.ztools button.on{background:var(--grad);color:#fff}
+.zdraw{display:none;gap:4px;background:#0f0d17cc;padding:4px;border-radius:14px;align-items:center;flex-wrap:wrap}
+.zoom:not([data-mode=pan]) .zdraw{display:flex}
+.zdraw button{background:transparent;height:38px;min-width:38px;padding:0 6px;border-radius:10px}
+.zdraw button.on{background:#ffffff26;color:#fff}
+.zc::before{content:"";width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #0006 inset,0 0 0 1px #fff4}
+.zc.on::before{box-shadow:0 0 0 3px #fff}
+.zw i{display:block;border-radius:50%;background:#fff}
+.zsep{width:1px;height:24px;background:#ffffff26;margin:0 2px}
+.gal .main canvas,.viewer .main canvas{position:absolute;left:0;top:0;pointer-events:none}
+.viewer .main,.gal .main{position:relative}
+.drawbtn{position:absolute;left:10px;bottom:10px;background:#0f0d17cc;color:#fff;font-weight:700;font-size:13px;padding:8px 12px;border-radius:10px}
 .zoom .zx{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;background:#0f0d17cc;font-size:20px}
 
 /* tablets */
@@ -194,6 +212,9 @@ details summary{cursor:pointer;color:var(--mute);padding:4px 0}
   .keys div{padding:8px 10px;font-size:14px}
   .seg{margin-bottom:12px}
   .arrow{width:38px;height:38px}
+  .ztools{left:10px;right:64px;gap:6px}
+  .zdraw button{height:36px;min-width:34px;padding:0 4px}
+  .ztools .zbig span{display:none}
 }
 @media (hover:none){ .kb,.viewer .hint.kbhint{display:none} }
 </style>
@@ -215,8 +236,24 @@ details summary{cursor:pointer;color:var(--mute);padding:4px 0}
 <main class="wrap" id="app"><noscript><h1>Включи JavaScript или открой файл в браузере</h1></noscript></main>
 
 <div class="modal" id="modal"></div>
-<div class="zoom" id="zoom">
+<div class="zoom" id="zoom" data-mode="pan">
   <img id="zimg" alt="">
+  <canvas id="zcv"></canvas>
+  <div class="ztools">
+    <button id="zpen" class="zbig" onclick="Z.setMode(Z.mode==='pan'?'pen':'pan')" title="Рисовать (P)">✏️<span>Рисовать</span></button>
+    <div class="zdraw">
+      <button class="zc" data-c="#ffe14d" style="--c:#ffe14d" onclick="Z.setColor('#ffe14d')"></button><button class="zc" data-c="#3ee07a" style="--c:#3ee07a" onclick="Z.setColor('#3ee07a')"></button><button class="zc" data-c="#2ec5ff" style="--c:#2ec5ff" onclick="Z.setColor('#2ec5ff')"></button><button class="zc" data-c="#ff3b5c" style="--c:#ff3b5c" onclick="Z.setColor('#ff3b5c')"></button><button class="zc" data-c="#ffffff" style="--c:#ffffff" onclick="Z.setColor('#ffffff')"></button><button class="zc" data-c="#111111" style="--c:#111111" onclick="Z.setColor('#111111')"></button>
+      <span class="zsep"></span>
+      <button class="zw" data-w="2" onclick="Z.setWidth(2)" title="Тонко"><i style="width:4px;height:4px"></i></button>
+      <button class="zw" data-w="4" onclick="Z.setWidth(4)" title="Средне"><i style="width:8px;height:8px"></i></button>
+      <button class="zw" data-w="9" onclick="Z.setWidth(9)" title="Толсто"><i style="width:14px;height:14px"></i></button>
+      <span class="zsep"></span>
+      <button id="zer" onclick="Z.setMode(Z.mode==='eraser'?'pen':'eraser')" title="Ластик">🧽</button>
+      <button onclick="Z.undo()" title="Отменить (Ctrl+Z)">↶</button>
+      <button onclick="Z.clear()" title="Стереть всё">🗑</button>
+      <button onclick="Z.download()" title="Скачать с пометками">⬇︎</button>
+    </div>
+  </div>
   <button class="zx" onclick="Z.close()">✕</button>
   <div class="zbar"><button onclick="Z.step(-1)">‹</button><button onclick="Z.by(1/1.4)">−</button><button onclick="Z.fit()">⤢</button><button onclick="Z.by(1.4)">+</button><button onclick="Z.step(1)">›</button></div>
 </div>
@@ -266,37 +303,103 @@ const poolSeg = () => `<div class="seg">
   <button class="chip ${pool === 'weak' ? 'on' : ''}" onclick="pool='weak';go(view)">Только ошибки · ${weak().length}</button>
   <button class="chip" onclick="if(confirm('Сбросить прогресс по разделу «${SET === 'micro' ? 'Микро' : 'Макро'}»?')){for(const k in S)if(k.startsWith(SET+':'))delete S[k];save();updProg();go(view)}">Сбросить</button></div>`;
 
-/* ---------- zoom (мышь + пальцы) ---------- */
+/* ---------- пометки (рисование) ---------- */
+const DK = 'patan-draw:';
+const getDraw = src => { try { return JSON.parse(localStorage.getItem(DK + src) || '[]'); } catch (e) { return []; } };
+const putDraw = (src, a) => { try { a.length ? localStorage.setItem(DK + src, JSON.stringify(a)) : localStorage.removeItem(DK + src); } catch (e) { alert('Не хватает места для пометок в браузере'); } };
+function strokePath(ctx, st, map, scale) {
+  ctx.strokeStyle = st.c; ctx.lineWidth = Math.max(1, st.w * scale); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const p = st.p; ctx.beginPath(); let [x, y] = map(p[0], p[1]); ctx.moveTo(x, y);
+  if (p.length === 2) ctx.lineTo(x + .01, y);
+  for (let k = 2; k < p.length; k += 2) { [x, y] = map(p[k], p[k + 1]); ctx.lineTo(x, y); }
+  ctx.stroke();
+}
+function paintOver(img, cv) {
+  const run = () => {
+    const a = getDraw(img.getAttribute('src')), r = img.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px';
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
+    if (!a.length || !img.naturalWidth) return;
+    const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight), ox = (r.width - img.naturalWidth * k) / 2, oy = (r.height - img.naturalHeight * k) / 2;
+    a.forEach(st => strokePath(ctx, st, (x, y) => [ox + x * k, oy + y * k], k));
+  };
+  img.complete && img.naturalWidth ? run() : img.addEventListener('load', run, { once: true });
+}
+
+/* ---------- zoom (мышь + пальцы) + рисование ---------- */
 const Z = {
-  list: [], i: 0, s: 1, x: 0, y: 0,
-  open(list, i) { this.list = list; this.i = i; $('#zoom').classList.add('on'); this.load(); },
-  close() { $('#zoom').classList.remove('on'); },
-  load() { const im = $('#zimg'); im.onload = () => this.fit(); im.src = this.list[this.i]; },
+  list: [], i: 0, s: 1, x: 0, y: 0, mode: 'pan', color: '#ffe14d', width: 4, strokes: [], onclose: null,
+  get src() { return this.list[this.i]; },
+  open(list, i, draw) { this.list = list; this.i = i; $('#zoom').classList.add('on'); this.setMode(draw ? 'pen' : 'pan'); this.load(); },
+  close() { $('#zoom').classList.remove('on'); this.setMode('pan'); if (this.onclose) { const f = this.onclose; this.onclose = null; f(); } },
+  load() { const im = $('#zimg'); im.onload = () => { this.strokes = getDraw(this.src); this.fit(); }; im.src = this.src; },
   step(d) { if (this.list.length < 2) return; this.i = (this.i + d + this.list.length) % this.list.length; this.load(); },
   fit() { const im = $('#zimg'); this.s = Math.min(innerWidth / im.naturalWidth, innerHeight / im.naturalHeight); this.x = -im.naturalWidth * this.s / 2; this.y = -im.naturalHeight * this.s / 2; this.apply(); },
   by(k, cx = innerWidth / 2, cy = innerHeight / 2) {
     const ns = Math.max(.05, Math.min(10, this.s * k)); const ox = cx - innerWidth / 2, oy = cy - innerHeight / 2;
     this.x = ox - (ox - this.x) * ns / this.s; this.y = oy - (oy - this.y) * ns / this.s; this.s = ns; this.apply();
   },
-  apply() { $('#zimg').style.transform = `translate(${this.x}px,${this.y}px) scale(${this.s})`; }
+  apply() { $('#zimg').style.transform = `translate(${this.x}px,${this.y}px) scale(${this.s})`; this.paint(); },
+  toImg(cx, cy) { return [(cx - innerWidth / 2 - this.x) / this.s, (cy - innerHeight / 2 - this.y) / this.s]; },
+  paint() {
+    const cv = $('#zcv'), dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const map = (x, y) => [W / 2 + this.x + x * this.s, H / 2 + this.y + y * this.s];
+    this.strokes.forEach(st => strokePath(ctx, st, map, this.s));
+  },
+  setMode(m) {
+    this.mode = m; const z = $('#zoom'); z.dataset.mode = m;
+    $('#zpen').classList.toggle('on', m !== 'pan'); $('#zer').classList.toggle('on', m === 'eraser');
+    z.querySelectorAll('.zc').forEach(b => b.classList.toggle('on', m === 'pen' && b.dataset.c === this.color));
+    z.querySelectorAll('.zw').forEach(b => b.classList.toggle('on', +b.dataset.w === this.width));
+  },
+  setColor(c) { this.color = c; this.setMode('pen'); },
+  setWidth(w) { this.width = w; if (this.mode === 'pan') this.setMode('pen'); else this.setMode(this.mode); },
+  save() { putDraw(this.src, this.strokes); this.paint(); },
+  undo() { if (this.strokes.length) { this.strokes.pop(); this.save(); } },
+  clear() { if (this.strokes.length && confirm('Стереть все пометки на этом фото?')) { this.strokes = []; this.save(); } },
+  erase(cx, cy) {
+    const [x, y] = this.toImg(cx, cy), r = 16 / this.s, n = this.strokes.length;
+    const seg = (ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0; return Math.hypot(ax + t * dx - x, ay + t * dy - y); };
+    this.strokes = this.strokes.filter(st => { const q = st.p, lim = r + st.w / 2; if (q.length === 2) return Math.hypot(q[0] - x, q[1] - y) >= lim;
+      for (let k = 0; k + 3 < q.length; k += 2) if (seg(q[k], q[k + 1], q[k + 2], q[k + 3]) < lim) return false; return true; });
+    if (this.strokes.length !== n) this.save();
+  },
+  download() {
+    const im = $('#zimg'), c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0); this.strokes.forEach(st => strokePath(ctx, st, (x, y) => [x, y], 1));
+    try { const a = document.createElement('a'); a.download = 'препарат-с-пометками.jpg'; a.href = c.toDataURL('image/jpeg', .9); document.body.appendChild(a); a.click(); a.remove(); }
+    catch (e) { alert('Скачивание работает на сайте, а не в файле с компьютера.'); }
+  }
 };
 (() => {
-  const z = $('#zoom'); const pts = new Map(); let last = null, lastTap = 0;
+  const z = $('#zoom'); const pts = new Map(); let last = null, lastTap = 0, cur = null;
   z.addEventListener('wheel', e => { e.preventDefault(); Z.by(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
   z.addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) return;
-    z.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = null;
-    const now = Date.now(); if (pts.size === 1 && now - lastTap < 300) Z.by(2, e.clientX, e.clientY); lastTap = now;
+    if (e.target.closest('button,.ztools')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { z.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, [e.clientX, e.clientY]); last = null;
+    if (pts.size === 1 && Z.mode === 'pen') { const [x, y] = Z.toImg(e.clientX, e.clientY); cur = { c: Z.color, w: Z.width / Z.s, p: [Math.round(x), Math.round(y)] }; Z.strokes.push(cur); Z.paint(); return; }
+    if (pts.size === 1 && Z.mode === 'eraser') { Z.erase(e.clientX, e.clientY); return; }
+    if (pts.size === 2 && cur) { Z.strokes.splice(Z.strokes.indexOf(cur), 1); cur = null; Z.paint(); } // второй палец — это зум, а не линия
+    const now = Date.now(); if (Z.mode === 'pan' && pts.size === 1 && now - lastTap < 300) Z.by(2, e.clientX, e.clientY); lastTap = now;
   });
   z.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
     const a = [...pts.values()];
-    if (a.length === 1) { if (last) { Z.x += a[0][0] - last.x; Z.y += a[0][1] - last.y; Z.apply(); } last = { x: a[0][0], y: a[0][1] }; }
+    if (a.length === 1 && cur) {
+      if (Math.hypot(e.clientX - prev[0], e.clientY - prev[1]) < 1.5) { pts.set(e.pointerId, prev); return; }
+      const [x, y] = Z.toImg(e.clientX, e.clientY); cur.p.push(Math.round(x), Math.round(y)); Z.paint(); return;
+    }
+    if (a.length === 1 && Z.mode === 'eraser') { Z.erase(e.clientX, e.clientY); return; }
+    if (a.length === 1) { if (Z.mode === 'pan') { if (last) { Z.x += a[0][0] - last.x; Z.y += a[0][1] - last.y; Z.apply(); } last = { x: a[0][0], y: a[0][1] }; } }
     else { const cx = (a[0][0] + a[1][0]) / 2, cy = (a[0][1] + a[1][1]) / 2, d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
       if (last && last.d) { Z.x += cx - last.x; Z.y += cy - last.y; Z.by(d / last.d, cx, cy); } last = { x: cx, y: cy, d }; }
   });
-  const up = e => { pts.delete(e.pointerId); last = null; };
+  const up = e => { pts.delete(e.pointerId); last = null; if (cur && !pts.size) { cur = null; Z.save(); } };
   z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
+  addEventListener('resize', () => { if (z.classList.contains('on')) Z.paint(); });
 })();
 
 /* ---------- shared ---------- */
@@ -325,14 +428,16 @@ function openPrep(n) {
   const p = byNum(n); let i = 0; const m = $('#modal');
   const draw = () => {
     m.innerHTML = `<div class="sheet" onclick="event.stopPropagation()">
-      <div class="gal"><div class="main" id="gm"><img src="${p.imgs[i]}" alt="">
+      <div class="gal"><div class="main" id="gm"><img src="${p.imgs[i]}" alt=""><canvas></canvas><button class="drawbtn" id="gdraw">✏️ Рисовать${getDraw(p.imgs[i]).length ? ' · есть пометки' : ''}</button>
         ${p.imgs.length > 1 ? '<button class="arrow l" id="gl">‹</button><button class="arrow r" id="gr">›</button>' : ''}</div>
         ${p.imgs.length > 1 ? `<div class="thumbs">${p.imgs.map((s, k) => `<img src="${s}" class="${k === i ? 'on' : ''}" data-k="${k}" alt="">`).join('')}</div>` : ''}</div>
       <div class="info"><button class="close" onclick="closeModal()">✕</button>
         <span class="n">${SET === 'micro' ? 'МИКРО' : 'МАКРО'} · № ${nums(p.num)}</span><h2>${esc(p.title)}</h2>
         ${descHtml(p)}${keysHtml(p)}${notesHtml(p)}
-        <div class="extra" style="margin-top:16px">Фото ${i + 1} из ${p.imgs.length} · нажми на фото, чтобы увеличить</div></div></div>`;
-    m.querySelector('#gm img').onclick = () => Z.open(p.imgs, i);
+        <div class="extra" style="margin-top:16px">Фото ${i + 1} из ${p.imgs.length} · нажми на фото, чтобы увеличить, или «✏️ Рисовать», чтобы отметить структуры</div></div></div>`;
+    const gi = m.querySelector('#gm img'); paintOver(gi, m.querySelector('#gm canvas'));
+    gi.onclick = () => { Z.onclose = () => { i = Z.i; draw(); }; Z.open(p.imgs, i); };
+    $('#gdraw').onclick = e => { e.stopPropagation(); Z.onclose = () => { i = Z.i; draw(); }; Z.open(p.imgs, i, true); };
     m.querySelectorAll('.thumbs img').forEach(t => t.onclick = () => { i = +t.dataset.k; draw(); });
     if (p.imgs.length > 1) { $('#gl').onclick = () => m._step(-1); $('#gr').onclick = () => m._step(1); }
   };
@@ -342,7 +447,7 @@ function openPrep(n) {
 function closeModal() { $('#modal').classList.remove('on'); document.body.style.overflow = ''; }
 
 const statsHtml = (s, streak) => `<div class="stats"><div class="stat"><b>${s.ok}/${s.n}</b><span>верно</span></div><div class="stat"><b>${s.n ? Math.round(s.ok / s.n * 100) : 0}%</b><span>точность</span></div>${streak ? `<div class="stat"><b>🔥 ${s.streak}</b><span>серия</span></div>` : ''}</div>`;
-const viewerHtml = (src, idAttr, extra = '') => `<div class="viewer"><div class="main"><img id="${idAttr}" src="${src}" alt=""></div>${extra}<span class="hint">🔍 увеличить</span></div>`;
+const viewerHtml = (src, idAttr, extra = '') => `<div class="viewer"><div class="main"><img id="${idAttr}" src="${src}" alt=""></div>${extra}<span class="hint">🔍 увеличить · ✏️ рисовать</span></div>`;
 
 /* --- quiz --- */
 function newQ() { const p = weighted(getPool()); T.q = { p, img: photo(p), opts: shuffle([p, ...shuffle(P.filter(x => x !== p)).slice(0, 3)]), ans: null }; }
@@ -382,7 +487,10 @@ V.cards = () => {
      <div class="row"><button class="btn" onclick="T.c.open=true;go('cards');scrollToFb2()">Показать ответ</button></div><div class="kb"><kbd>Пробел</kbd> показать ответ · <kbd>Z</kbd> увеличить</div>`}
   </div></div>`;
 };
-V.cards.after = () => { $('#cimg').onclick = () => Z.open(T.c.p.imgs, T.c.i); };
+V.cards.after = () => {
+  const im = $('#cimg'), cv = document.createElement('canvas'); im.parentNode.appendChild(cv); paintOver(im, cv);
+  im.onclick = () => { Z.onclose = () => go('cards'); Z.open(T.c.p.imgs, T.c.i); };
+};
 function scrollToFb2() { const f = document.querySelector('.panel'); if (f && innerWidth < 860) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function rate(g) { mark(T.c.p.num, !!g); T.c = null; go('cards'); if (innerWidth < 860) scrollTo({ top: 0, behavior: 'smooth' }); }
 
@@ -441,6 +549,8 @@ $('#setSw').onclick = e => { const b = e.target.closest('button'); if (b && b.da
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) { go(b.dataset.v); scrollTo(0, 0); } };
 addEventListener('keydown', e => {
   if ($('#zoom').classList.contains('on')) {
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'я')) { e.preventDefault(); Z.undo(); return; }
+    if (e.key === 'p' || e.key === 'з') { Z.setMode(Z.mode === 'pan' ? 'pen' : 'pan'); return; }
     if (e.key === 'Escape') Z.close(); else if (e.key === 'ArrowLeft') Z.step(-1); else if (e.key === 'ArrowRight') Z.step(1);
     else if (e.key === '+' || e.key === '=') Z.by(1.3); else if (e.key === '-') Z.by(1 / 1.3); return;
   }
