@@ -3016,6 +3016,8 @@ function showToast(msg) {
 
 /* ==================== GLOBAL MODE & THEME ==================== */
 let appMode = 'notes';
+let TR = null;
+let DRAW = null;
 const modeSw = document.getElementById('modeSw');
 const notesCtrl = document.getElementById('notesCtrl');
 const trainerCtrl = document.getElementById('trainerCtrl');
@@ -3031,7 +3033,7 @@ function setTheme(t) {
   document.documentElement.setAttribute('data-theme', theme);
   themeBtn.textContent = theme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
   storeSet('patan_konspekt_theme', theme);
-  if (typeof DRAW !== 'undefined') DRAW.schedule();
+  if (DRAW) DRAW.schedule();
 }
 const savedTheme = storeGet('patan_konspekt_theme');
 if (savedTheme === 'dark' || savedTheme === 'light') setTheme(savedTheme);
@@ -3050,7 +3052,7 @@ function setBarHidden(hidden) {
   if (topbarEl) topbarEl.hidden = isHidden;
   if (showBarBtn) showBarBtn.hidden = !isHidden;
   storeSet('patan_bar_hidden', isHidden ? '1' : '0');
-  if (typeof DRAW !== 'undefined') DRAW.schedule();
+  if (DRAW) DRAW.schedule();
 }
 if (storeGet('patan_bar_hidden') === '1') setBarHidden(true);
 
@@ -3073,9 +3075,9 @@ function setAppMode(mode) {
   } else {
     applyFilters();
   }
-  if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.unlock(false); }
+  if (DRAW) { DRAW.finish(); DRAW.closeText(); DRAW.unlock(false); }
   window.scrollTo(0, 0);
-  if (typeof DRAW !== 'undefined') DRAW.schedule();
+  if (DRAW) DRAW.schedule();
 }
 
 modeSw.addEventListener('click', e => {
@@ -3147,7 +3149,7 @@ function applyFilters() {
   } else {
     statusLine.classList.remove('show');
   }
-  if (typeof DRAW !== 'undefined') DRAW.schedule();
+  if (DRAW) DRAW.schedule();
 }
 
 tabs.addEventListener('click', e => {
@@ -3198,7 +3200,7 @@ function renderLbImage() {
   const imgs = p.imgs;
   const idx = ((state.curImgIdx % imgs.length) + imgs.length) % imgs.length;
   state.curImgIdx = idx;
-  lbImg.onload = () => { if (typeof DRAW !== 'undefined') DRAW.schedule(); };
+  lbImg.onload = () => { if (DRAW) DRAW.schedule(); };
   lbImg.src = imgs[idx];
   lbImg.alt = `${p.title} (${idx + 1}/${imgs.length})`;
   lbIdx.textContent = `${idx + 1} / ${imgs.length}`;
@@ -3206,7 +3208,7 @@ function renderLbImage() {
   const multi = imgs.length > 1;
   document.getElementById('lbPrevImg').classList.toggle('hidden', !multi);
   document.getElementById('lbNextImg').classList.toggle('hidden', !multi);
-  if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
+  if (DRAW) { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
 }
 
 function openLightbox(pid, imgIdx = 0) {
@@ -3260,14 +3262,14 @@ function openLightbox(pid, imgIdx = 0) {
   renderLbImage();
   lb.classList.add('on');
   lb.setAttribute('aria-hidden', 'false');
-  if (typeof DRAW !== 'undefined') DRAW.schedule();
+  if (DRAW) DRAW.schedule();
 }
 
 function closeLightbox() {
   lb.classList.remove('on');
   lb.setAttribute('aria-hidden', 'true');
   state.curPid = null;
-  if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
+  if (DRAW) { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
 }
 
 function stepPrep(delta) {
@@ -3300,7 +3302,7 @@ document.getElementById('lbNextPrep').addEventListener('click', () => stepPrep(1
 lb.addEventListener('click', e => { if (e.target === lb) closeLightbox(); });
 
 /* ==================== TRAINER MODULE (no built-in drawing; uses global DRAW) ==================== */
-const TR = (() => {
+TR = (() => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pick = a => a[Math.random() * a.length | 0];
@@ -3374,18 +3376,18 @@ const TR = (() => {
       this.i = i;
       document.getElementById('trZoom').classList.add('on');
       this.load();
-      if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
+      if (DRAW) { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
     },
     close() {
       document.getElementById('trZoom').classList.remove('on');
       if (this.onclose) { const f = this.onclose; this.onclose = null; f(); }
-      if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
+      if (DRAW) { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
     },
     load() {
       const im = document.getElementById('trZimg');
       im.onload = () => { this.fit(); };
       im.src = this.src;
-      if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
+      if (DRAW) { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
     },
     step(d) {
       if (this.list.length < 2) return;
@@ -3410,7 +3412,7 @@ const TR = (() => {
     },
     apply() {
       document.getElementById('trZimg').style.transform = `translate(${this.x}px,${this.y}px) scale(${this.s})`;
-      if (typeof DRAW !== 'undefined') DRAW.schedule();
+      if (DRAW) DRAW.schedule();
     }
   };
 
@@ -3535,7 +3537,7 @@ const TR = (() => {
         </div>
       </div>`;
       const gi = m.querySelector('#trGm img');
-      gi.onload = () => { if (typeof DRAW !== 'undefined') DRAW.schedule(); };
+      gi.onload = () => { if (DRAW) DRAW.schedule(); };
       gi.onclick = () => { Z.onclose = () => { i = Z.i; draw(); }; Z.open(p.imgs, i); };
       m.querySelector('#trMclose').onclick = closeModal;
       m.querySelectorAll('.tr-thumbs img').forEach(t => t.onclick = () => { i = +t.dataset.k; draw(); });
@@ -3543,7 +3545,7 @@ const TR = (() => {
         m.querySelector('#trGl').onclick = () => m._step(-1);
         m.querySelector('#trGr').onclick = () => m._step(1);
       }
-      if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
+      if (DRAW) { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
     };
     m._step = d => { i = (i + d + p.imgs.length) % p.imgs.length; draw(); };
     m.onclick = e => { if (e.target === m) closeModal(); };
@@ -3559,7 +3561,7 @@ const TR = (() => {
     m.setAttribute('aria-hidden', 'true');
     modalState.open = false;
     document.body.style.overflow = '';
-    if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
+    if (DRAW) { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
   }
 
   const statsHtml = (s, streak) => `<div class="tr-stats">
@@ -3755,7 +3757,7 @@ const TR = (() => {
     });
     document.querySelectorAll('#trSetSw button').forEach(b => b.classList.toggle('on', b.dataset.s === SET));
     V[v].after && V[v].after();
-    if (typeof DRAW !== 'undefined') DRAW.schedule();
+    if (DRAW) DRAW.schedule();
   }
 
   function setSet(s) {
@@ -3892,7 +3894,7 @@ const TR = (() => {
 })();
 
 /* ==================== GLOBAL ANNOTATIONS ("Пометки", Biohack mechanics) ==================== */
-const DRAW = (() => {
+DRAW = (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const $ = id => document.getElementById(id);
   const store = new Map();
@@ -4627,18 +4629,19 @@ const DRAW = (() => {
     if (e.button !== 0 && e.button !== 1) return;
     if (!active || tool === 'pointer') return;
     const ctx = currentContext();
-    if (ctx.fixed) {
-      const layer = surface();
-      const prevVis = layer.style.visibility;
-      layer.style.visibility = 'hidden';
-      const under = document.elementFromPoint(e.clientX, e.clientY);
-      layer.style.visibility = prevVis;
-      const ctrlBtn = under?.closest?.('.tr-zx, .tr-zbar button, .lb-close, .lb-arr, .lb-thumbs img, .tr-close, .tr-arrow, .tr-thumbs img');
-      if (ctrlBtn) {
-        e.preventDefault();
-        ctrlBtn.click();
-        return;
-      }
+    const layer = surface();
+    const prevVis = layer.style.visibility;
+    layer.style.visibility = 'hidden';
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    layer.style.visibility = prevVis;
+    const ctrlSel = ctx.fixed
+      ? '.tr-zx, .tr-zbar button, .lb-close, .lb-arr, .lb-thumbs img, .tr-close, .tr-arrow, .tr-thumbs img'
+      : '#draw-launch, #themeBtn, #hideBarBtn, #showBarBtn';
+    const ctrlBtn = under?.closest?.(ctrlSel);
+    if (ctrlBtn) {
+      e.preventDefault();
+      ctrlBtn.click();
+      return;
     }
     e.preventDefault();
     if (drawingInput.owns(e)) finish();
