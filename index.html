@@ -1421,15 +1421,25 @@ body.draw-open .tr-zbar {
 .tr-toast.on { display: block; }
 
 /* ==================== GLOBAL ANNOTATIONS (Biohack mechanics, Konspect theme) ==================== */
-html.draw-input-locked,
+html.draw-input-locked {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: none;
+}
 html.draw-input-locked body {
+  overscroll-behavior: none;
+  touch-action: none;
   -webkit-user-select: none;
   user-select: none;
 }
+html.draw-input-locked .lb.on,
+html.draw-input-locked .tr-modal.on {
+  overflow: hidden !important;
+  touch-action: none;
+}
 #draw-layer {
   position: fixed;
-  left: 0;
-  top: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   z-index: 160;
@@ -1440,10 +1450,13 @@ html.draw-input-locked body {
 }
 #draw-layer.draw-active {
   pointer-events: auto;
+  overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
+#draw-layer .draw-hit { pointer-events: none; }
+#draw-layer.draw-active .draw-hit { pointer-events: all; }
 #draw-layer > g { pointer-events: none; }
 #draw-toolbar[hidden],
 #draw-layer[hidden],
@@ -1454,14 +1467,16 @@ html.draw-input-locked body {
 #draw-color-control[hidden],
 #draw-color-custom-control[hidden],
 #draw-size-control[hidden],
+#draw-fab[hidden],
 #draw-toolbar button[hidden] {
   display: none !important;
 }
 #draw-toolbar {
   position: fixed;
-  left: 50%;
-  bottom: max(12px, env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
+  left: var(--draw-vv-center, 50%);
+  top: calc(var(--draw-vv-top, 0px) + var(--draw-vv-height, 100vh) - max(10px, env(safe-area-inset-bottom, 0px)));
+  bottom: auto;
+  transform: translate(-50%, -100%);
   z-index: 170;
   background: var(--c-card);
   border: 1px solid var(--c-border);
@@ -1474,8 +1489,8 @@ html.draw-input-locked body {
   flex-wrap: wrap;
   justify-content: center;
   width: max-content;
-  max-width: calc(100vw - 20px);
-  max-height: calc(100vh - 110px);
+  max-width: calc(var(--draw-vv-width, 100vw) - 20px);
+  max-height: calc(var(--draw-vv-height, 100vh) - 115px);
   overflow: auto;
   overscroll-behavior: contain;
   font-size: 12px;
@@ -1715,10 +1730,40 @@ html[data-theme="dark"] #draw-toolbar {
   pointer-events: none;
 }
 #draw-notice:empty { display: none; }
+.draw-fab {
+  position: fixed;
+  right: 14px;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  z-index: 168;
+  appearance: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--c-border);
+  background: color-mix(in srgb, var(--c-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--c-fg);
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+}
+html[data-theme="dark"] .draw-fab {
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+.draw-fab:hover {
+  background: var(--c-card2);
+  border-color: var(--c-mute);
+}
+body.draw-open .tr-zoom.on .tr-zbar {
+  top: 14px;
+  bottom: auto;
+}
 
 @media (max-width: 650px) {
   #draw-toolbar {
-    bottom: 8px;
     padding: 6px;
     gap: 3px;
     border-radius: 16px;
@@ -1770,7 +1815,7 @@ html[data-theme="dark"] #draw-toolbar {
     --c-ink: #111 !important;
     --c-ink-fg: #fff !important;
   }
-  .topbar, .show-bar-btn, .lb, .tr-modal, .tr-zoom, .tr-toast, .prep-cnt, #trainerView,
+  .topbar, .show-bar-btn, .draw-fab, .lb, .tr-modal, .tr-zoom, .tr-toast, .prep-cnt, #trainerView,
   #draw-toolbar, #draw-layer, #draw-text, #draw-notice, #draw-eraser-cursor {
     display: none !important;
   }
@@ -2782,6 +2827,7 @@ html[data-theme="dark"] #draw-toolbar {
 <div class="tr-toast" id="trToast" role="status"></div>
 
 <svg id="draw-layer" aria-label="Пометки" hidden></svg>
+<button class="draw-fab" id="draw-fab" type="button" title="Открыть панель пометок" aria-label="Открыть панель пометок" hidden>✎ Пометки</button>
 <div id="draw-toolbar" role="toolbar" aria-label="Инструменты пометок" hidden></div>
 <div id="draw-text" role="dialog" aria-labelledby="draw-text-title" hidden>
   <strong id="draw-text-title">Новая надпись</strong>
@@ -2902,8 +2948,9 @@ function setAppMode(mode) {
   } else {
     applyFilters();
   }
+  if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.unlock(false); }
   window.scrollTo(0, 0);
-  if (typeof DRAW !== 'undefined') { DRAW.finish(); DRAW.closeText(); DRAW.schedule(); }
+  if (typeof DRAW !== 'undefined') DRAW.schedule();
 }
 
 modeSw.addEventListener('click', e => {
@@ -3705,7 +3752,14 @@ const TR = (() => {
     mount,
     onKeyDown,
     applyHash,
-    getViewKey: () => `${SET}:${view}`,
+    getViewKey: () => {
+      const cur = view === 'quiz' ? T.q?.p?.num
+        : view === 'cards' ? T.c?.p?.num
+        : view === 'number' ? T.n?.p?.num
+        : view === 'keys' ? T.k?.p?.num
+        : '';
+      return cur ? `${SET}:${view}:${cur}` : `${SET}:${view}`;
+    },
     getModalState: () => ({ open: modalState.open, set: SET, num: modalState.num, idx: modalState.idx }),
     getZoomSrc: () => Z.src,
     zoomBy: (factor, cx, cy) => Z.by(factor, cx, cy),
@@ -3764,17 +3818,17 @@ const DRAW = (() => {
         if (owner && !(e.pointerType === 'pen' && owner.type === 'touch')) return { accepted: false };
         const previous = owner;
         owner = { id: e.pointerId, type: e.pointerType, target: e.currentTarget };
-        if (e.pointerType === 'pen' && mode === 'auto') { mode = 'pencil'; onMode(mode); }
+        if (e.pointerType === 'pen' && mode === 'auto') { mode = 'pencil'; onMode(mode, false); }
         return { accepted: true, preempted: !!previous };
       },
       owns(e) { return !!owner && owner.id === e.pointerId; },
       reset() { const previous = owner; owner = null; return previous; },
-      setMode(value) { if (['auto', 'pencil', 'finger'].includes(value)) { mode = value; onMode(value); } }
+      setMode(value, explicit = true) { if (['auto', 'pencil', 'finger'].includes(value)) { mode = value; onMode(value, explicit); } }
     };
   }
-  const drawingInput = createDrawingInput('auto', mode => {
+  const drawingInput = createDrawingInput('auto', (mode, explicit = false) => {
     if ($('draw-input')) $('draw-input').value = mode;
-    storeSet('patan-draw-input', mode);
+    if (explicit) storeSet('patan-draw-input', mode);
   });
 
   const svgEl = (name, attrs = {}) => {
@@ -3804,34 +3858,30 @@ const DRAW = (() => {
   function setObj(id, value) { store.set(id, value); persist(); render(); }
   function delObj(id) { store.delete(id); persist(); render(); }
 
-  /* Context-aware coordinate mapping */
+  /* Context-aware coordinate mapping (без clipSelf — рисовать можно в любом месте экрана) */
   function currentContext() {
     if ($('trZoom')?.classList.contains('on')) {
-      return { key: 'zoom:' + TR.getZoomSrc(), el: $('trZimg'), fixed: true, clipTop: 0, clipSelf: false };
+      return { key: 'zoom:' + TR.getZoomSrc(), el: $('trZimg'), fixed: true, clipTop: 0 };
     }
     if ($('trModal')?.classList.contains('on')) {
       const ms = TR.getModalState();
-      return { key: `tr-modal:${ms.set}:${ms.num}:${ms.idx}`, el: document.querySelector('#trGm img'), fixed: true, clipTop: 0, clipSelf: true };
+      return { key: `tr-modal:${ms.set}:${ms.num}:${ms.idx}`, el: document.querySelector('#trModal .tr-sheet') || $('trModal'), fixed: true, clipTop: 0 };
     }
     if ($('lb')?.classList.contains('on')) {
-      return { key: `lb:${state.curPid}:${state.curImgIdx}`, el: lbImg, fixed: true, clipTop: 0, clipSelf: true };
+      return { key: `lb:${state.curPid}:${state.curImgIdx}`, el: document.querySelector('#lb .lb-box') || lb, fixed: true, clipTop: 0 };
     }
     const tb = document.querySelector('.topbar');
     const clipTop = (tb && !tb.hidden) ? Math.max(0, Math.round(tb.getBoundingClientRect().bottom)) : 0;
     if (appMode === 'trainer') {
-      return { key: 'trainer:' + TR.getViewKey(), el: trainerViewEl, fixed: false, clipTop, clipSelf: true };
+      return { key: 'trainer:' + TR.getViewKey(), el: trainerViewEl, fixed: false, clipTop };
     }
-    return { key: 'notes:' + state.filter, el: contentEl, fixed: false, clipTop, clipSelf: true };
+    return { key: 'notes:' + state.filter, el: contentEl, fixed: false, clipTop };
   }
   const currentKey = () => currentContext().key;
   const surface = () => $('draw-layer');
-  const mapPoint = (matrix, x, y) => [matrix.a * x + matrix.c * y + matrix.e, matrix.b * x + matrix.d * y + matrix.f];
 
   function surfacePoint(x, y) {
-    const svg = surface();
-    const matrix = svg?.getScreenCTM?.();
-    if (matrix) { try { return mapPoint(matrix.inverse(), x, y); } catch (_) {} }
-    const r = svg?.getBoundingClientRect?.();
+    const r = surface()?.getBoundingClientRect?.();
     return [x - (r?.left || 0), y - (r?.top || 0)];
   }
   function transform() {
@@ -3839,12 +3889,9 @@ const DRAW = (() => {
     const r = ctx.el?.getBoundingClientRect?.();
     if (!r || !r.width) return { x: 0, y: 0, z: 1 };
     const a = surfacePoint(r.left, r.top);
-    const b = surfacePoint(r.right, r.top);
-    return { x: a[0], y: a[1], z: Math.max(0.05, Math.hypot(b[0] - a[0], b[1] - a[1]) / 1000) };
+    return { x: a[0], y: a[1], z: Math.max(0.05, r.width / 1000) };
   }
   function toWorld(x, y) {
-    const matrix = surface()?.firstElementChild?.getScreenCTM?.();
-    if (matrix) { try { return mapPoint(matrix.inverse(), x, y); } catch (_) {} }
     const p = surfacePoint(x, y), t = transform();
     return [(p[0] - t.x) / t.z, (p[1] - t.y) / t.z];
   }
@@ -4193,9 +4240,59 @@ const DRAW = (() => {
     return group;
   }
 
+  let pageLock = null;
+  function syncDrawingViewport() {
+    const v = window.visualViewport;
+    const vw = v?.width || window.innerWidth;
+    const vh = v?.height || window.innerHeight;
+    const values = {
+      '--draw-vv-left': (v?.offsetLeft || 0) + 'px',
+      '--draw-vv-center': ((v?.offsetLeft || 0) + vw / 2) + 'px',
+      '--draw-vv-top': (v?.offsetTop || 0) + 'px',
+      '--draw-vv-width': vw + 'px',
+      '--draw-vv-height': vh + 'px',
+    };
+    const ds = document.documentElement.style;
+    for (const [k, val] of Object.entries(values)) {
+      if (ds.getPropertyValue(k) !== val) ds.setProperty(k, val);
+    }
+  }
+  function unlockPage(restoreScroll = true) {
+    if (!pageLock) return;
+    const saved = pageLock;
+    pageLock = null;
+    for (const [name, value, priority] of saved.styles) {
+      if (value) document.body.style.setProperty(name, value, priority);
+      else document.body.style.removeProperty(name);
+    }
+    if (restoreScroll) {
+      try { window.scrollTo({ left: saved.x, top: saved.y, behavior: 'instant' }); }
+      catch (_) { window.scrollTo(saved.x, saved.y); }
+    }
+  }
   function syncDrawingLock() {
+    const modalOpen = !!($('lb')?.classList.contains('on') || $('trModal')?.classList.contains('on') || $('trZoom')?.classList.contains('on'));
     const locked = active && tool !== 'pointer';
     document.documentElement.classList.toggle('draw-input-locked', locked);
+    const needBodyLock = locked && !modalOpen;
+    if (needBodyLock && !pageLock) {
+      const names = ['position', 'top', 'left', 'width', 'overflow'];
+      pageLock = {
+        x: window.scrollX || 0,
+        y: window.scrollY || 0,
+        width: document.body.getBoundingClientRect().width || window.innerWidth,
+        styles: names.map(n => [n, document.body.style.getPropertyValue?.(n) || '', document.body.style.getPropertyPriority?.(n) || ''])
+      };
+      Object.assign(document.body.style, {
+        position: 'fixed',
+        top: -pageLock.y + 'px',
+        left: -pageLock.x + 'px',
+        width: pageLock.width + 'px',
+        overflow: 'hidden',
+      });
+    } else if (!needBodyLock && pageLock) {
+      unlockPage(true);
+    }
   }
   function schedule() {
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); });
@@ -4204,12 +4301,15 @@ const DRAW = (() => {
     const layer = $('draw-layer');
     const toolbar = $('draw-toolbar');
     const launchBtn = $('draw-launch');
+    const fabBtn = $('draw-fab');
     if (!layer || !toolbar) return;
 
+    syncDrawingViewport();
     syncDrawingLock();
     const ctx = currentContext();
     const objs = objects();
     const anyOnScreen = objs.length > 0 || !!draft || !!textEdit;
+    const modalOpen = !!($('lb')?.classList.contains('on') || $('trModal')?.classList.contains('on') || $('trZoom')?.classList.contains('on'));
 
     document.body.classList.toggle('draw-open', active);
     if (launchBtn) {
@@ -4217,27 +4317,28 @@ const DRAW = (() => {
       launchBtn.setAttribute('aria-pressed', String(active));
       launchBtn.textContent = active ? 'Пометки · вкл' : 'Пометки';
     }
+    if (fabBtn) {
+      fabBtn.hidden = active || !(topbarEl?.hidden || modalOpen);
+    }
 
     layer.hidden = !active && !anyOnScreen;
     layer.classList.toggle('draw-active', active && tool !== 'pointer');
     toolbar.hidden = !active;
 
     if (!layer.hidden) {
-      layer.style.top = ctx.clipTop + 'px';
-      layer.style.height = ctx.clipTop ? Math.max(0, window.innerHeight - ctx.clipTop) + 'px' : '100%';
+      layer.style.top = '0px';
+      layer.style.height = '100%';
       const t = transform();
-      const g = svgEl('g', { 'pointer-events': 'none', transform: `translate(${t.x} ${t.y}) scale(${t.z})` });
+      const hitRect = svgEl('rect', { class: 'draw-hit', x: '0', y: '0', width: '100%', height: '100%', fill: 'transparent' });
+      const g = svgEl('g', { 'data-draw-world': '1', 'pointer-events': 'none', transform: `translate(${t.x} ${t.y}) scale(${t.z})` });
       for (const o of objs) {
         if ((!draft || o.id !== draft.id) && o.id !== textEdit?.before?.id) g.append(shape(o));
       }
       if (draft) g.append(shape(draft));
-      layer.replaceChildren(g);
-      const r = ctx.el?.getBoundingClientRect?.();
-      if (r && ctx.clipSelf) {
-        layer.style.clipPath = `inset(${Math.max(0, r.top - ctx.clipTop)}px ${Math.max(0, window.innerWidth - r.right)}px ${Math.max(0, window.innerHeight - r.bottom)}px ${Math.max(0, r.left)}px)`;
-      } else {
-        layer.style.clipPath = 'none';
-      }
+      layer.replaceChildren(hitRect, g);
+      layer.style.clipPath = (active && tool !== 'pointer')
+        ? 'none'
+        : ((!ctx.fixed && ctx.clipTop > 0) ? `inset(${ctx.clipTop}px 0px 0px 0px)` : 'none');
       renderSelection(g, t);
     }
 
@@ -4323,15 +4424,14 @@ const DRAW = (() => {
     const o = textPreview();
     if (!o) return;
     const box = $('draw-text'), field = $('draw-text-value'), font = o.size * 5 + 12;
-    const ctm = surface()?.firstElementChild?.getScreenCTM?.();
     const t = transform(), r = surface()?.getBoundingClientRect?.();
-    const matrix = ctm || { a: t.z, b: 0, c: 0, d: t.z, e: t.x + (r?.left || 0), f: t.y + (r?.top || 0) };
-    const pt = mapPoint(matrix, o.points[0][0], o.points[0][1]);
-    const x = pt[0], y = pt[1], a = matrix.a, b = matrix.b, c = matrix.c, d = matrix.d;
+    const x = (r?.left || 0) + t.x + o.points[0][0] * t.z;
+    const y = (r?.top || 0) + t.y + o.points[0][1] * t.z;
+    const a = t.z, b = 0, c = 0, d = t.z;
     if (![x, y, a, b, c, d].every(Number.isFinite)) return;
     box.style.setProperty('--draw-text-ink', o.color);
     Object.assign(box.style, {
-      left: (x - c * font * .96) + 'px',
+      left: x + 'px',
       top: (y - d * font * .96) + 'px',
       transform: `matrix(${a},${b},${c},${d},0,0)`
     });
@@ -4404,10 +4504,10 @@ const DRAW = (() => {
     const ctx = currentContext();
     if (ctx.fixed) {
       const layer = surface();
-      const prevPe = layer.style.pointerEvents;
-      layer.style.pointerEvents = 'none';
+      const prevVis = layer.style.visibility;
+      layer.style.visibility = 'hidden';
       const under = document.elementFromPoint(e.clientX, e.clientY);
-      layer.style.pointerEvents = prevPe;
+      layer.style.visibility = prevVis;
       const ctrlBtn = under?.closest?.('.tr-zx, .tr-zbar button, .lb-close, .lb-arr, .lb-thumbs img, .tr-close, .tr-arrow, .tr-thumbs img');
       if (ctrlBtn) {
         e.preventDefault();
@@ -4418,7 +4518,10 @@ const DRAW = (() => {
     e.preventDefault();
     if (drawingInput.owns(e)) finish();
     const decision = drawingInput.begin(e, false);
-    if (!decision.accepted) return;
+    if (!decision.accepted) {
+      if (!drawingInput.accepts(e, false)) notify('Режим Apple Pencil. Для рисования пальцем выбери «Палец» или «Автоматически».');
+      return;
+    }
     if (decision.preempted) { discardDraft(); finishErase(true); }
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
     const p = toWorld(e.clientX, e.clientY);
@@ -4540,13 +4643,15 @@ const DRAW = (() => {
   setDrawColor('#991b1b');
 
   // Wire controls
-  $('draw-launch').addEventListener('click', () => {
+  function toggleDraw() {
     active = !active;
     finish();
     closeText();
     if (active && tool === 'pointer') tool = 'pen';
     render();
-  });
+  }
+  $('draw-launch')?.addEventListener('click', toggleDraw);
+  $('draw-fab')?.addEventListener('click', toggleDraw);
   $('draw-done').addEventListener('click', () => {
     finish();
     closeText();
@@ -4565,12 +4670,12 @@ const DRAW = (() => {
 
   $('draw-input').addEventListener('change', e => {
     finish();
-    drawingInput.setMode(e.target.value);
+    drawingInput.setMode(e.target.value, true);
     if (tool === 'pointer') tool = 'pen';
     render();
   });
   const savedInput = storeGet('patan-draw-input');
-  if (savedInput) drawingInput.setMode(savedInput);
+  if (savedInput) drawingInput.setMode(savedInput, false);
 
   $('draw-eraser-size').addEventListener('input', e => {
     finish();
@@ -4601,7 +4706,10 @@ const DRAW = (() => {
   $('draw-undo').addEventListener('click', () => {
     finish();
     const key = currentKey();
-    const idx = undo.findLastIndex(o => o.key === key);
+    let idx = -1;
+    for (let k = undo.length - 1; k >= 0; k--) {
+      if (undo[k].key === key) { idx = k; break; }
+    }
     if (idx < 0) return;
     const u = undo.splice(idx, 1)[0];
     for (const c of u.changes) {
@@ -4759,7 +4867,7 @@ const DRAW = (() => {
   }
 
   render();
-  return { schedule, finish, closeText, onKeyDown };
+  return { schedule, finish, closeText, onKeyDown, unlock: unlockPage };
 })();
 
 document.addEventListener('keydown', e => {
